@@ -1,0 +1,24 @@
+{
+  "manifest_version": 2,
+  "version": "1.0",
+  "name": "Helium tabs: Warm sand",
+  "theme": {
+    "colors": {
+      "toolbar": [255, 253, 248],
+      "background_tab": [166, 142, 106],
+      "frame": [166, 142, 106],
+      "tab_text": [40, 30, 20],
+      "tab_background_text": [0, 0, 0],
+      "frame_inactive": [160, 144, 120],
+      "background_tab_inactive": [160, 144, 120],
+      "tab_background_text_inactive": [0, 0, 0],
+      "toolbar_text": [40, 30, 20],
+      "toolbar_button_icon": [70, 55, 40],
+      "bookmark_text": [40, 30, 20],
+      "omnibox_background": [245, 239, 228],
+      "omnibox_text": [40, 30, 20],
+      "ntp_background": [255, 253, 248],
+      "ntp_text": [40, 30, 20]
+    }
+  }
+}
