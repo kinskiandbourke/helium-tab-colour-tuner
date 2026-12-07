@@ -1,0 +1,24 @@
+{
+  "manifest_version": 2,
+  "version": "1.0",
+  "name": "Helium tabs: Classic grey",
+  "theme": {
+    "colors": {
+      "toolbar": [255, 255, 255],
+      "background_tab": [136, 143, 155],
+      "frame": [136, 143, 155],
+      "tab_text": [32, 33, 36],
+      "tab_background_text": [0, 0, 0],
+      "frame_inactive": [140, 146, 156],
+      "background_tab_inactive": [140, 146, 156],
+      "tab_background_text_inactive": [0, 0, 0],
+      "toolbar_text": [32, 33, 36],
+      "toolbar_button_icon": [60, 64, 67],
+      "bookmark_text": [32, 33, 36],
+      "omnibox_background": [241, 243, 244],
+      "omnibox_text": [32, 33, 36],
+      "ntp_background": [255, 255, 255],
+      "ntp_text": [32, 33, 36]
+    }
+  }
+}
