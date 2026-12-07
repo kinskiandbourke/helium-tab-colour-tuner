@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helium tab colour tuner</title>
+<meta name="description" content="Pick tab colours for the Helium browser, preview them live, check the contrast and export a ready to load theme.">
+<style>
+  body { margin: 0; font: 16px/1.55 system-ui, sans-serif; color: #111; background: #fff; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 8px; }
+  h2 { font-size: 19px; margin: 28px 0 8px; }
+  p, li { color: #222; }
+  a { color: #1a56db; }
+  code { background: #f1f3f4; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Helium tab colour tuner</h1>
+<p>The active tab in Helium is hard to spot (<a href="https://github.com/imputnet/helium/issues/1850">issue #1850</a>). Pick a preset or your own colours, watch the mock browser update, then download a theme you can load in Helium. Everything runs in your browser and nothing is uploaded.</p>
+<div id="kb-helium-tuner"><noscript>The Helium tab colour tuner needs JavaScript turned on.</noscript></div>
+<script>
+(function () {
+  var host = document.getElementById("kb-helium-tuner");
+  if (!host || host.shadowRoot) return;
+  var root = host.attachShadow({ mode: "open" });
+  var KEYS = [
+    ["toolbar", "Active tab and toolbar", [255, 255, 255]],
+    ["background_tab", "Inactive tabs", [180, 205, 248]],
+    ["frame", "Tab strip behind tabs", [180, 205, 248]],
+    ["tab_text", "Active tab text", [0, 0, 0]],
+    ["tab_background_text", "Inactive tab text", [0, 0, 0]],
+    ["frame_inactive", "Tab strip, window unfocused", [205, 216, 232]],
+    ["background_tab_inactive", "Inactive tabs, window unfocused", [205, 216, 232]],
+    ["tab_background_text_inactive", "Inactive tab text, window unfocused", [0, 0, 0]],
+    ["toolbar_text", "Toolbar text", [0, 0, 0]],
+    ["toolbar_button_icon", "Toolbar icons", [0, 0, 0]],
+    ["bookmark_text", "Bookmark text", [0, 0, 0]],
+    ["omnibox_background", "Address bar background", [237, 240, 245]],
+    ["omnibox_text", "Address bar text", [0, 0, 0]],
+    ["ntp_background", "New tab page background", [255, 255, 255]],
+    ["ntp_text", "New tab page text", [0, 0, 0]]
+  ];
+  var PRESETS = [
+    ["Our light blue", null],
+    ["Classic grey", [[255,255,255],[136,143,155],[136,143,155],[32,33,36],[0,0,0],[140,146,156],[140,146,156],[0,0,0],[32,33,36],[60,64,67],[32,33,36],[241,243,244],[32,33,36],[255,255,255],[32,33,36]]],
+    ["Warm sand", [[255,253,248],[166,142,106],[166,142,106],[40,30,20],[0,0,0],[160,144,120],[160,144,120],[0,0,0],[40,30,20],[70,55,40],[40,30,20],[245,239,228],[40,30,20],[255,253,248],[40,30,20]]],
+    ["Graphite dark", [[104,109,117],[24,25,28],[24,25,28],[255,255,255],[176,180,186],[32,33,37],[32,33,37],[150,154,160],[255,255,255],[255,255,255],[255,255,255],[32,33,36],[232,234,237],[32,33,36],[232,234,237]]],
+    ["Midnight blue", [[66,104,176],[13,22,43],[13,22,43],[255,255,255],[165,180,210],[20,29,50],[20,29,50],[140,155,185],[255,255,255],[255,255,255],[255,255,255],[18,28,54],[230,236,248],[16,26,48],[230,236,248]]]
+  ];
+  var STORE = "kb-helium-tab-tuner";
+  var colors = {}, version = 1, dirHandle = null;
+  root.innerHTML =
+    '<style>' +
+    ':host{display:block;margin:24px 0;font:14px/1.4 system-ui,sans-serif;color:#111;}' +
+    '*{box-sizing:border-box;}' +
+    '.wrap{background:#f3f4f6;border:1px solid #d5d9e0;border-radius:10px;padding:16px;}' +
+    '.presets{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;}' +
+    '.presets span{font-weight:600;}' +
+    '.browser{border:1px solid #9aa3b2;border-radius:8px;overflow:hidden;}' +
+    '.frame{display:flex;align-items:flex-end;gap:2px;padding:8px 8px 0;height:42px;}' +
+    '.tab{flex:0 1 170px;min-width:0;height:34px;padding:0 12px;border-radius:8px 8px 0 0;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;font-size:12px;}' +
+    '.tab i{width:14px;height:14px;border-radius:3px;background:currentColor;opacity:.45;flex:none;}' +
+    '.toolbar{display:flex;align-items:center;gap:10px;padding:6px 10px;font-size:16px;}' +
+    '.omni{flex:1;min-width:0;border-radius:16px;padding:6px 14px;font-size:13px;overflow:hidden;white-space:nowrap;}' +
+    '.bookmarks{display:flex;gap:18px;padding:4px 14px 8px;font-size:12px;white-space:nowrap;overflow:hidden;}' +
+    '.ntp{height:90px;display:flex;align-items:center;justify-content:center;font-size:18px;}' +
+    '.ratio{margin:10px 0 0;font-size:13px;}' +
+    '.row{display:flex;align-items:center;gap:8px;margin:14px 0;flex-wrap:wrap;}' +
+    '.row label{margin-right:auto;}' +
+    'button{font:inherit;color:#111;padding:8px 14px;border:1px solid #9aa3b2;border-radius:6px;background:#fff;cursor:pointer;}' +
+    'button.primary{background:#1a56db;border-color:#1a56db;color:#fff;}' +
+    'button:hover{filter:brightness(.95);}' +
+    '.status{min-height:20px;margin:0 0 10px;color:#166534;}' +
+    '.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;}' +
+    '.ctl{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #d5d9e0;border-radius:6px;padding:6px 10px;cursor:pointer;}' +
+    '.ctl input{width:40px;height:30px;padding:0;border:1px solid #9aa3b2;border-radius:4px;background:none;cursor:pointer;flex:none;}' +
+    '.ctl b{display:block;font-weight:600;}' +
+    '.ctl small{color:#666;font-size:11px;word-break:break-all;}' +
+    '.ctl code{margin-left:auto;font-size:11px;color:#555;white-space:nowrap;}' +
+    'textarea{display:block;width:100%;height:150px;margin-top:12px;font:12px/1.4 ui-monospace,Consolas,monospace;color:#111;background:#fff;border:1px solid #9aa3b2;border-radius:6px;padding:8px;}' +
+    '</style>' +
+    '<div class="wrap">' +
+    '<div class="presets"><span>Presets</span></div>' +
+    '<div class="browser" aria-hidden="true">' +
+    '<div class="frame"><div class="tab bg"><i></i>Inactive tab</div><div class="tab active"><i></i>Active tab</div><div class="tab bg"><i></i>Inactive tab</div><div class="tab bg"><i></i>Inactive tab</div></div>' +
+    '<div class="toolbar"><span>&larr;</span><span>&rarr;</span><span>&#x27F3;</span><div class="omni">kinskiandbourke.com</div><span>&#x22EE;</span></div>' +
+    '<div class="bookmarks"><span>Bookmark one</span><span>Bookmark two</span><span>Bookmark three</span></div>' +
+    '<div class="ntp">New tab page</div>' +
+    '</div>' +
+    '<p class="ratio"></p>' +
+    '<div class="row">' +
+    '<label><input type="checkbox" class="unfocused"> Preview window unfocused</label>' +
+    '<button type="button" class="primary download">Download manifest.json</button>' +
+    '<button type="button" class="folder" hidden>Save to theme folder</button>' +
+    '<button type="button" class="copy">Copy JSON</button>' +
+    '' +
+    '</div>' +
+    '<p class="status" role="status"></p>' +
+    '<div class="grid"></div>' +
+    '<textarea readonly aria-label="Generated manifest.json"></textarea>' +
+    '</div>';
+  function $(sel) { return root.querySelector(sel); }
+  function toHex(rgb) { return "#" + rgb.map(function (n) { return ("0" + n.toString(16)).slice(-2); }).join(""); }
+  function toRgb(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); }); }
+  function css(key) { return "rgb(" + colors[key].join(",") + ")"; }
+  function lum(c) {
+    var f = function (v) { v /= 255; return 0.03928 >= v ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+  }
+  function ratio(a, b) {
+    var x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  }
+  function load() {
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) {}
+    version = Number.isInteger(saved.version) && saved.version > 0 ? saved.version : 1;
+    KEYS.forEach(function (k) {
+      var v = saved.colors && saved.colors[k[0]];
+      var ok = Array.isArray(v) && v.length === 3 && v.every(function (n) { return Number.isInteger(n) && n >= 0 && 255 >= n; });
+      colors[k[0]] = ok ? v : k[2].slice();
+    });
+  }
+  function manifest() {
+    var c = {};
+    KEYS.forEach(function (k) { c[k[0]] = colors[k[0]]; });
+    return JSON.stringify({ manifest_version: 2, version: "2." + version, name: "Helium Tab Inversion", theme: { colors: c } }, null, 2)
+      .replace(/\[\s+(\d+),\s+(\d+),\s+(\d+)\s+\]/g, "[$1, $2, $3]");
+  }
+  function render() {
+    var off = $(".unfocused").checked;
+    $(".frame").style.background = css(off ? "frame_inactive" : "frame");
+    root.querySelectorAll(".tab.bg").forEach(function (t) {
+      t.style.background = css(off ? "background_tab_inactive" : "background_tab");
+      t.style.color = css(off ? "tab_background_text_inactive" : "tab_background_text");
+    });
+    $(".tab.active").style.background = css("toolbar");
+    $(".tab.active").style.color = css("tab_text");
+    $(".toolbar").style.background = css("toolbar");
+    $(".toolbar").style.color = css("toolbar_button_icon");
+    $(".omni").style.background = css("omnibox_background");
+    $(".omni").style.color = css("omnibox_text");
+    $(".bookmarks").style.background = css("toolbar");
+    $(".bookmarks").style.color = css("bookmark_text");
+    $(".ntp").style.background = css("ntp_background");
+    $(".ntp").style.color = css("ntp_text");
+    var bg = colors[off ? "background_tab_inactive" : "background_tab"];
+    var tabR = ratio(colors.toolbar, bg);
+    var txtR = Math.min(ratio(colors.tab_text, colors.toolbar), ratio(colors[off ? "tab_background_text_inactive" : "tab_background_text"], bg));
+    $(".ratio").textContent = "Active tab against inactive tabs: " + tabR.toFixed(2) + " to 1 (" + (tabR >= 3 ? "passes" : "below") + " the WCAG 3 to 1 guide). Lowest tab text contrast: " + txtR.toFixed(2) + " to 1 (" + (txtR >= 4.5 ? "passes" : "below") + " AA 4.5 to 1).";
+    $("textarea").value = manifest();
+    try { localStorage.setItem(STORE, JSON.stringify({ colors: colors, version: version })); } catch (e) {}
+  }
+  function buildControls() {
+    var grid = $(".grid");
+    grid.innerHTML = "";
+    KEYS.forEach(function (k) {
+      var key = k[0];
+      var el = document.createElement("label");
+      el.className = "ctl";
+      el.innerHTML = '<input type="color" value="' + toHex(colors[key]) + '"><span><b>' + k[1] + '</b><small>' + key + '</small></span><code>' + colors[key].join(", ") + '</code>';
+      el.querySelector("input").addEventListener("input", function (e) {
+        colors[key] = toRgb(e.target.value);
+        el.querySelector("code").textContent = colors[key].join(", ");
+        render();
+      });
+      grid.appendChild(el);
+    });
+  }
+  function say(msg, bad) {
+    $(".status").textContent = msg;
+    $(".status").style.color = bad ? "#b91c1c" : "#166534";
+  }
+  $(".unfocused").addEventListener("change", render);
+  $(".download").addEventListener("click", function () {
+    version++;
+    render();
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([manifest()], { type: "application/json" }));
+    a.download = "manifest.json";
+    a.click();
+    say("Downloaded manifest.json. Move it into your theme folder, then reload the theme on chrome://extensions.");
+  });
+  if (window.showDirectoryPicker) {
+    $(".folder").hidden = false;
+    $(".folder").addEventListener("click", function () {
+      var pick = dirHandle ? Promise.resolve(dirHandle) : window.showDirectoryPicker({ mode: "readwrite" });
+      pick.then(function (dir) {
+        dirHandle = dir;
+        version++;
+        render();
+        return dir.getFileHandle("manifest.json", { create: true });
+      }).then(function (file) { return file.createWritable(); })
+        .then(function (w) { return w.write(manifest()).then(function () { return w.close(); }); })
+        .then(function () { say("Saved to " + dirHandle.name + ". Reload the theme on chrome://extensions."); })
+        .catch(function (e) { if (e && e.name !== "AbortError") say("Could not save to the folder. Use Download manifest.json instead.", true); });
+    });
+  }
+  $(".copy").addEventListener("click", function () {
+    navigator.clipboard.writeText(manifest()).then(function () { say("Copied."); }, function () { say("Could not copy. Select the JSON below instead.", true); });
+  });
+  PRESETS.forEach(function (p) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = p[0];
+    b.addEventListener("click", function () {
+      KEYS.forEach(function (k, i) { colors[k[0]] = (p[1] ? p[1][i] : k[2]).slice(); });
+      buildControls();
+      render();
+      say("Loaded the " + p[0] + " preset.");
+    });
+    $(".presets").appendChild(b);
+  });
+  load();
+  buildControls();
+  render();
+})();
+</script>
+<h2>Install your theme</h2>
+<ol>
+<li>Create an empty folder, for example <code>helium-tab-theme</code>.</li>
+<li>Click <strong>Download manifest.json</strong> above and move the file into that folder.</li>
+<li>Open <code>chrome://extensions</code> in Helium and turn on Developer mode.</li>
+<li>Click <strong>Load unpacked</strong> and select the folder.</li>
+</ol>
+<p>To change colours later, save a new <code>manifest.json</code> over the old one and click reload on the theme at <code>chrome://extensions</code>. To undo it, remove the theme there.</p>
+<h2>Credits</h2>
+<p>Based on the theme workaround by dinoflowers in the Helium issue thread. Built by <a href="https://kinskiandbourke.com/helium-browser-review/#helium-tab-colour-tuner">Kinski &amp; Bourke</a>. This is a community workaround, not an official Helium feature.</p>
+</main>
+</body>
+</html>
