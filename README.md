@@ -4,6 +4,8 @@ The active tab in the [Helium browser](https://helium.computer) is hard to tell 
 
 **[Open the tuner](https://kinskiandbourke.github.io/helium-tab-colour-tuner/)**
 
+[![The tuner showing the Graphite dark preset, with a mock browser, contrast readout and colour pickers](screenshot.png)](https://kinskiandbourke.github.io/helium-tab-colour-tuner/)
+
 Pick a preset or your own colours, watch a mock browser update as you drag, check the contrast ratio, then download a `manifest.json` you can load in Helium. It runs entirely in your browser. Nothing is uploaded.
 
 ## Quick fix: use a ready made preset
