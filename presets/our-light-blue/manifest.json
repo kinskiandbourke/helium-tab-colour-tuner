@@ -1,0 +1,24 @@
+{
+  "manifest_version": 2,
+  "version": "1.0",
+  "name": "Helium tabs: Our light blue",
+  "theme": {
+    "colors": {
+      "toolbar": [255, 255, 255],
+      "background_tab": [180, 205, 248],
+      "frame": [180, 205, 248],
+      "tab_text": [0, 0, 0],
+      "tab_background_text": [0, 0, 0],
+      "frame_inactive": [205, 216, 232],
+      "background_tab_inactive": [205, 216, 232],
+      "tab_background_text_inactive": [0, 0, 0],
+      "toolbar_text": [0, 0, 0],
+      "toolbar_button_icon": [0, 0, 0],
+      "bookmark_text": [0, 0, 0],
+      "omnibox_background": [237, 240, 245],
+      "omnibox_text": [0, 0, 0],
+      "ntp_background": [255, 255, 255],
+      "ntp_text": [0, 0, 0]
+    }
+  }
+}
